@@ -1,0 +1,68 @@
+﻿Device: cuda | GPU: NVIDIA GeForce RTX 5090 Laptop GPU
+Loading data ...
+Rows: 14545
+Sequences=14497, Features=29, Adj_edges=28
+Target log range: [-0.1285, 1.0000]
+Train=10147, Val=2899, Test=1451
+Test price range (original): [102.1, 3723.1] $/MWh
+
+--- GraphMAMBA (MAMBA + GNN + Multi-head Attention) ---
+  Epoch   1/150: train=0.02481  val=0.01327
+  Epoch  10/150: train=0.00542  val=0.00315
+  Epoch  20/150: train=0.00358  val=0.00208
+  Epoch  30/150: train=0.00339  val=0.00260
+  Epoch  40/150: train=0.00291  val=0.00173
+  Epoch  50/150: train=0.00258  val=0.00173
+  Epoch  60/150: train=0.00247  val=0.00170
+  Epoch  70/150: train=0.00242  val=0.00175
+  Epoch  80/150: train=0.00240  val=0.00171
+  Epoch  90/150: train=0.00237  val=0.00168
+  Epoch 100/150: train=0.00233  val=0.00167
+  Early stop at epoch 109 (best val=0.00166)
+MAMBA result: {'RMSE': 155.35, 'MAE': 40.81, 'MAPE(%)': 12.62}
+
+--- BiLSTM ---
+  Epoch   1/150: train=0.01627  val=0.00779
+  Epoch  10/150: train=0.00301  val=0.00127
+  Epoch  20/150: train=0.00279  val=0.00133
+  Epoch  30/150: train=0.00272  val=0.00126
+  Epoch  40/150: train=0.00270  val=0.00133
+  Epoch  50/150: train=0.00263  val=0.00117
+  Epoch  60/150: train=0.00262  val=0.00116
+  Epoch  70/150: train=0.00262  val=0.00116
+  Epoch  80/150: train=0.00260  val=0.00114
+  Epoch  90/150: train=0.00257  val=0.00113
+  Epoch 100/150: train=0.00258  val=0.00115
+  Epoch 110/150: train=0.00258  val=0.00118
+  Early stop at epoch 119 (best val=0.00113)
+BiLSTM result: {'RMSE': 146.02, 'MAE': 32.62, 'MAPE(%)': 9.06}
+
+--- Transformer ---
+  Epoch   1/150: train=0.01147  val=0.00176
+  Epoch  10/150: train=0.00304  val=0.00136
+  Epoch  20/150: train=0.00272  val=0.00173
+  Epoch  30/150: train=0.00256  val=0.00136
+  Epoch  40/150: train=0.00245  val=0.00118
+  Epoch  50/150: train=0.00240  val=0.00119
+  Early stop at epoch 54 (best val=0.00117)
+Transformer result: {'RMSE': 146.03, 'MAE': 34.07, 'MAPE(%)': 10.08}
+
+--- ARIMA(5,1,0) ---
+ARIMA result: {'RMSE': 216.24, 'MAE': 104.78, 'MAPE(%)': 36.82}
+
+============================================================
+FINAL RESULTS (original $/MWh scale):
+      Model   RMSE    MAE  MAPE(%)
+      MAMBA 155.35  40.81    12.62
+     BiLSTM 146.02  32.62     9.06
+Transformer 146.03  34.07    10.08
+      ARIMA 216.24 104.78    36.82
+
+Paper reference (Table 1):
+      Model  RMSE   MAE  MAPE(%)
+      ARIMA 27.50 23.69    17.82
+     BiLSTM 23.15 20.25    17.27
+Transformer 16.95 14.63    12.95
+      MAMBA 11.07  8.78     7.28
+
+Saved to /mnt/c/Users/25874541/OneDrive - MMU/forecast_results.csv

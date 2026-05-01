@@ -1,0 +1,68 @@
+BWA-FL Simulation — Run Instructions
+======================================
+
+STEP 0: Install dependencies
+─────────────────────────────
+    pip install -r requirements.txt
+
+STEP 1: Run main experiments (HAR dataset, 3 seeds, ~2-4 hrs on GPU)
+──────────────────────────────────────────────────────────────────────
+    python main.py --dataset HAR --seeds 3
+
+    Output:
+      results/results_seed0.json
+      results/results_seed1.json
+      results/results_seed2.json
+      results/summary.json          ← used by figures.py
+      (console prints final Table I values)
+
+    For FEMNIST (runs after HAR):
+      python main.py --dataset FEMNIST --seeds 3
+
+STEP 2: Run ablation study (θ values, ~1-2 hrs)
+─────────────────────────────────────────────────
+    python ablation_study.py
+
+    Output: results/ablation_theta.json
+
+STEP 3: Run scalability study (N ∈ {20, 50, 100}, ~3-6 hrs)
+──────────────────────────────────────────────────────────────
+    python scalability_study.py
+
+    Output: results/scalability.json
+
+STEP 4: Generate all figures
+──────────────────────────────
+    python figures.py
+
+    Output (PDF + PNG):
+      figures/figure1_survival.pdf      — Node survival curve (paper Fig. 1)
+      figures/figure2_ablation_theta.pdf — Ablation on θ       (paper Fig. 2)
+      figures/figure3_scalability.pdf   — Scalability vs N     (paper Fig. 3)
+      figures/figure4_convergence.pdf   — Accuracy convergence (bonus)
+
+STEP 5: Fill in Section 5.1 of the paper
+──────────────────────────────────────────
+    After running, check your GPU:
+      python -c "import torch; print(torch.cuda.get_device_name(0))"
+      python -c "import torch; print(torch.cuda.get_device_properties(0).total_memory // 1024**3, 'GB')"
+      python -c "import flwr; print(flwr.__version__)"
+
+    Replace in paper Section 5.1:
+      [MODEL]  → GPU name from above
+      [X] GB   → VRAM from above
+      [X.X]    → Flower version from above
+
+STEP 6: Fill Tables I and II
+──────────────────────────────
+    The console output of main.py prints the final table.
+    Replace the placeholder ± values in the paper with real numbers.
+
+Notes
+─────
+  • All random seeds are fixed (seed 0, 1, 2) for reproducibility.
+  • If you run on CPU only, expect 5-10× longer runtime.
+  • To test the pipeline quickly: python main.py --seeds 1
+    (single seed, ~30-60 min, values will not be ± stable)
+  • HAR dataset (~25 MB) is downloaded automatically on first run.
+  • EMNIST dataset (~500 MB) is downloaded automatically on first run.

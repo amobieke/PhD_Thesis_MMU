@@ -1,0 +1,79 @@
+Device: cuda
+
+[1/5] Loading January-October 2022 data ...
+  Rows: 14545, price range: [52.5, 4500.0] $/MWh
+
+[2/5] Preprocessing — 70% train / 20% val / 10% test ...
+  Sequences: Train=10147, Val=2899, Test=1451, Features=29
+  Test price range (original): [102.1, 3723.1] $/MWh
+
+[3/5] Training all models ...
+  [Jan-Oct] Training MAMBA ...
+  Epoch   1/150: train=0.02594  val=0.01436
+  Epoch  10/150: train=0.00488  val=0.00246
+  Epoch  20/150: train=0.00354  val=0.00235
+  Epoch  30/150: train=0.00296  val=0.00215
+  Epoch  40/150: train=0.00262  val=0.00240
+  Epoch  50/150: train=0.00252  val=0.00228
+  Early stop at epoch 52 (best val=0.00209)
+  [Jan-Oct] MAMBA  test={'RMSE': 159.41, 'MAE': 40.99, 'MAPE(%)': 11.97}
+  [Jan-Oct] MAMBA   val={'RMSE': 124.84, 'MAE': 35.23, 'MAPE(%)': 12.57}
+  [Jan-Oct] Training BiLSTM ...
+  Epoch   1/150: train=0.03221  val=0.01125
+  Epoch  10/150: train=0.00315  val=0.00131
+  Epoch  20/150: train=0.00287  val=0.00141
+  Epoch  30/150: train=0.00275  val=0.00136
+  Epoch  40/150: train=0.00268  val=0.00116
+  Epoch  50/150: train=0.00272  val=0.00118
+  Epoch  60/150: train=0.00267  val=0.00115
+  Epoch  70/150: train=0.00262  val=0.00120
+  Epoch  80/150: train=0.00261  val=0.00117
+  Early stop at epoch 86 (best val=0.00115)
+  [Jan-Oct] BiLSTM  test={'RMSE': 146.75, 'MAE': 33.12, 'MAPE(%)': 9.21}
+  [Jan-Oct] BiLSTM   val={'RMSE': 111.84, 'MAE': 23.37, 'MAPE(%)': 8.21}
+  [Jan-Oct] Training Transformer ...
+  Epoch   1/150: train=0.01012  val=0.00238
+  Epoch  10/150: train=0.00290  val=0.00132
+  Epoch  20/150: train=0.00283  val=0.00145
+  Epoch  30/150: train=0.00259  val=0.00134
+  Epoch  40/150: train=0.00244  val=0.00123
+  Epoch  50/150: train=0.00238  val=0.00118
+  Epoch  60/150: train=0.00233  val=0.00118
+  Epoch  70/150: train=0.00234  val=0.00118
+  Epoch  80/150: train=0.00227  val=0.00118
+  Epoch  90/150: train=0.00230  val=0.00119
+  Epoch 100/150: train=0.00228  val=0.00119
+  Epoch 110/150: train=0.00229  val=0.00118
+  Epoch 120/150: train=0.00228  val=0.00118
+  Early stop at epoch 124 (best val=0.00117)
+  [Jan-Oct] Transformer  test={'RMSE': 144.22, 'MAE': 32.39, 'MAPE(%)': 8.87}
+  [Jan-Oct] Transformer   val={'RMSE': 116.78, 'MAE': 23.29, 'MAPE(%)': 7.99}
+  [Jan-Oct] Training ARIMA ...
+  [Jan-Oct] ARIMA  test={'RMSE': 216.24, 'MAE': 104.78, 'MAPE(%)': 36.82}
+  [Jan-Oct] ARIMA   val={'RMSE': 151.51, 'MAE': 75.61, 'MAPE(%)': 29.92}
+
+Table 1 (10% Test set):
+       Model  RMSE (Ours)  MAE (Ours)  MAPE% (Ours)  RMSE (Paper)  MAE (Paper)  MAPE% (Paper)
+      ARIMA       216.24      104.78         36.82         27.50        23.69          17.82
+     BiLSTM       146.75       33.12          9.21         23.15        20.25          17.27
+Transformer       144.22       32.39          8.87         16.95        14.63          12.95
+      MAMBA       159.41       40.99         11.97         11.07         8.78           7.28
+
+Table 2 (20% Val set):
+       Model  RMSE (Ours)  MAE (Ours)  MAPE% (Ours)  RMSE (Paper)  MAE (Paper)  MAPE% (Paper)
+      ARIMA       151.51       75.61         29.92         39.40        40.78          23.48
+     BiLSTM       111.84       23.37          8.21         26.49        28.37          17.61
+Transformer       116.78       23.29          7.99         14.87        18.77          11.70
+      MAMBA       124.84       35.23         12.57         11.11        13.14           7.21
+
+[4/5] Generating figures ...
+  Saved master figure → /mnt/c/Users/25874541/OneDrive - MMU/paper_comparison_all_figures.png
+
+[5/5] All outputs saved:
+  [OK] /mnt/c/Users/25874541/OneDrive - MMU/fig2_price_timeseries.png
+  [OK] /mnt/c/Users/25874541/OneDrive - MMU/fig3_model_comparison_test.png
+  [OK] /mnt/c/Users/25874541/OneDrive - MMU/fig4_model_comparison_val.png
+  [OK] /mnt/c/Users/25874541/OneDrive - MMU/tables_comparison.png
+  [OK] /mnt/c/Users/25874541/OneDrive - MMU/paper_comparison_all_figures.png
+  [OK] /mnt/c/Users/25874541/OneDrive - MMU/table1_comparison.csv
+  [OK] /mnt/c/Users/25874541/OneDrive - MMU/table2_comparison.csv
