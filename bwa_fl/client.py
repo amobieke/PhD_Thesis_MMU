@@ -15,19 +15,24 @@ import flwr as fl
 from flwr.common import NDArrays, Scalar
 
 from config import CFG
-from datasets import make_dataloader
+from datasets import make_dataloader, make_regression_dataloader
 from models import get_model
 
 
 # ── Training / evaluation utilities ──────────────────────────────────────────
+
+def _is_regression(dataset: str) -> bool:
+    return dataset == "ENERGY"
+
 
 def train_one_epoch(
     model: nn.Module,
     loader,
     optimizer: torch.optim.Optimizer,
     device: torch.device,
+    regression: bool = False,
 ) -> None:
-    criterion = nn.CrossEntropyLoss()
+    criterion = nn.MSELoss() if regression else nn.CrossEntropyLoss()
     model.train()
     for X, y in loader:
         X, y = X.to(device), y.to(device)
@@ -37,20 +42,32 @@ def train_one_epoch(
 
 
 def evaluate_model(
-    model: nn.Module, loader, device: torch.device
+    model: nn.Module, loader, device: torch.device, regression: bool = False
 ) -> Tuple[float, float]:
-    """Return (mean cross-entropy loss, accuracy)."""
-    criterion = nn.CrossEntropyLoss()
+    """
+    Classification: return (cross-entropy loss, accuracy).
+    Regression:     return (MSE loss, MAE).  MAE plays the role of 'accuracy'
+                    throughout the pipeline (higher quality = lower MAE → inverted
+                    by the strategy's quality scoring, same as val_loss).
+    """
     model.eval()
-    total_loss, correct, total = 0.0, 0, 0
+    total_loss, total_mae, total = 0.0, 0.0, 0
+    criterion = nn.MSELoss(reduction="sum") if regression else nn.CrossEntropyLoss(reduction="sum")
+    correct = 0
     with torch.no_grad():
         for X, y in loader:
             X, y = X.to(device), y.to(device)
-            logits = model(X)
-            total_loss += criterion(logits, y).item() * len(y)
-            correct += (logits.argmax(dim=1) == y).sum().item()
+            preds = model(X)
+            total_loss += criterion(preds, y).item()
+            if regression:
+                total_mae += torch.abs(preds - y).sum().item()
+            else:
+                correct += (preds.argmax(dim=1) == y).sum().item()
             total += len(y)
-    return total_loss / max(total, 1), correct / max(total, 1)
+    n = max(total, 1)
+    if regression:
+        return total_loss / n, total_mae / (n * y.shape[-1])   # MSE, MAE per step
+    return total_loss / n, correct / n
 
 
 # ── Flower client ─────────────────────────────────────────────────────────────
@@ -89,20 +106,26 @@ class BWAFLClient(fl.client.NumPyClient):
         for param, arr in zip(self.model.parameters(), parameters):
             param.data = torch.tensor(arr, dtype=torch.float32).to(self.device)
 
+    def _make_loader(self, X, y, batch_size, shuffle):
+        reg = _is_regression(self.dataset)
+        if reg:
+            return make_regression_dataloader(X, y, batch_size, shuffle)
+        return make_dataloader(X, y, batch_size, shuffle)
+
     def fit(
         self, parameters: NDArrays, config: Dict[str, Scalar]
     ) -> Tuple[NDArrays, int, Dict[str, Scalar]]:
         self.set_parameters(parameters)
-        train_loader = make_dataloader(self.X_train, self.y_train, CFG.BATCH_SIZE, shuffle=True)
+        reg = _is_regression(self.dataset)
+        train_loader = self._make_loader(self.X_train, self.y_train, CFG.BATCH_SIZE, shuffle=True)
         optimizer = torch.optim.SGD(
             self.model.parameters(), lr=CFG.LEARNING_RATE, momentum=CFG.MOMENTUM
         )
         for _ in range(CFG.LOCAL_EPOCHS):
-            train_one_epoch(self.model, train_loader, optimizer, self.device)
+            train_one_epoch(self.model, train_loader, optimizer, self.device, regression=reg)
 
-        # Compute validation loss on the reference dataset for quality estimation
-        val_loader = make_dataloader(self.X_val, self.y_val, 256, shuffle=False)
-        val_loss, _ = evaluate_model(self.model, val_loader, self.device)
+        val_loader = self._make_loader(self.X_val, self.y_val, 256, shuffle=False)
+        val_loss, _ = evaluate_model(self.model, val_loader, self.device, regression=reg)
 
         return (
             self.get_parameters(config),
@@ -114,6 +137,8 @@ class BWAFLClient(fl.client.NumPyClient):
         self, parameters: NDArrays, config: Dict[str, Scalar]
     ) -> Tuple[float, int, Dict[str, Scalar]]:
         self.set_parameters(parameters)
-        val_loader = make_dataloader(self.X_val, self.y_val, 256, shuffle=False)
-        loss, acc = evaluate_model(self.model, val_loader, self.device)
-        return float(loss), len(self.y_val), {"accuracy": float(acc)}
+        reg = _is_regression(self.dataset)
+        val_loader = self._make_loader(self.X_val, self.y_val, 256, shuffle=False)
+        loss, metric = evaluate_model(self.model, val_loader, self.device, regression=reg)
+        key = "mae" if reg else "accuracy"
+        return float(loss), len(self.y_val), {key: float(metric)}

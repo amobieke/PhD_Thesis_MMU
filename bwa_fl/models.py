@@ -25,31 +25,29 @@ class HARCNN(nn.Module):
         return self.fc(x)
 
 
-class FEMNISTCNN(nn.Module):
-    """Standard LEAF CNN for FEMNIST — 2 conv + 2 FC layers."""
 
-    def __init__(self, num_classes: int = 47):
+class EnergyLSTM(nn.Module):
+    """
+    2-layer LSTM for 24 h ahead electricity price forecasting.
+
+    Input  : (batch, lookback)     — normalised hourly price history
+    Output : (batch, horizon)      — normalised price forecasts
+    """
+
+    def __init__(self, lookback: int = 168, hidden: int = 64, horizon: int = 24):
         super().__init__()
-        self.conv1 = nn.Conv2d(1, 32, kernel_size=5, padding=2)
-        self.pool1 = nn.MaxPool2d(2, 2)
-        self.conv2 = nn.Conv2d(32, 64, kernel_size=5, padding=2)
-        self.pool2 = nn.MaxPool2d(2, 2)
-        self.fc1 = nn.Linear(64 * 7 * 7, 2048)
-        self.dropout = nn.Dropout(0.5)
-        self.fc2 = nn.Linear(2048, num_classes)
+        self.lstm = nn.LSTM(1, hidden, num_layers=2, batch_first=True, dropout=0.2)
+        self.fc   = nn.Linear(hidden, horizon)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        x = self.pool1(F.relu(self.conv1(x)))
-        x = self.pool2(F.relu(self.conv2(x)))
-        x = x.view(x.size(0), -1)
-        x = F.relu(self.fc1(x))
-        x = self.dropout(x)
-        return self.fc2(x)
+        x = x.unsqueeze(-1)          # (batch, lookback, 1)
+        out, _ = self.lstm(x)
+        return self.fc(out[:, -1, :])  # (batch, horizon)
 
 
 def get_model(dataset: str) -> nn.Module:
     if dataset == "HAR":
         return HARCNN()
-    if dataset == "FEMNIST":
-        return FEMNISTCNN()
+    if dataset == "ENERGY":
+        return EnergyLSTM()
     raise ValueError(f"Unknown dataset: {dataset}")
