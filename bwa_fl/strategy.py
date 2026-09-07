@@ -122,6 +122,8 @@ class BWAFLStrategy(FedAvg):
         initial_batteries: Optional[Dict[str, float]] = None,
         error_clip_norm: float = 1.0,
         peukert_k: float = 0.0,
+        warmup_rounds: int = 0,
+        theta_final: float = 0.4,
         **kwargs,
     ):
         super().__init__(**kwargs)
@@ -132,6 +134,9 @@ class BWAFLStrategy(FedAvg):
         self.dead_thresh = dead_threshold
         self.error_clip_norm = error_clip_norm
         self.peukert_k = peukert_k           # 0.0 = linear; 0.5 = Peukert non-linear
+        self.warmup_rounds = warmup_rounds
+        self.theta_final = theta_final
+        self._current_round: int = 0
 
         self._fixed_batteries = initial_batteries
         self._battery_pool = _init_battery_pool(num_clients, seed)
@@ -161,7 +166,12 @@ class BWAFLStrategy(FedAvg):
         return self.batteries[cid]
 
     def _ratio(self, battery: float) -> float:
-        if battery < self.theta:
+        if self.warmup_rounds > 0 and self._current_round > 0:
+            t = min(self._current_round, self.warmup_rounds)
+            theta_low = self.theta + (self.theta_final - self.theta) * t / self.warmup_rounds
+        else:
+            theta_low = self.theta
+        if battery < theta_low:
             return 0.1   # Critical tier
         if battery < self.theta_high:
             return 0.5   # Low tier
@@ -202,6 +212,7 @@ class BWAFLStrategy(FedAvg):
         results: List[Tuple[ClientProxy, FitRes]],
         failures,
     ) -> Tuple[Optional[Parameters], Dict[str, Scalar]]:
+        self._current_round = server_round
         if not results:
             return None, {}
 
